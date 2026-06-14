@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<title>Dual Audio Crossfader</title>
+
+<style>
+
+  body {
+
+    background: linear-gradient(180deg, #050507, #111216);
+
+    color: #eee;
+
+    font-family: system-ui, sans-serif;
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: center;
+
+    justify-content: center;
+
+    height: 100vh;
+
+  }
+
+  .controls {
+
+    margin-top: 20px;
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 15px;
+
+    align-items: center;
+
+  }
+
+  input[type="range"] {
+
+    width: 300px;
+
+  }
+
+  button {
+
+    background: #ff4d6d;
+
+    border: none;
+
+    padding: 10px 20px;
+
+    color: white;
+
+    border-radius: 8px;
+
+    font-weight: bold;
+
+  }
+
+  button:active {
+
+    background: #ff6e8a;
+
+  }
+
+</style>
+
+</head>
+
+<body>
+
+<h1>🎚️ Audio Crossfader</h1>
+
+<div class="controls">
+
+  <div>
+
+    <label>Audio A:</label>
+
+    <input type="file" id="fileA" accept="audio/*">
+
+  </div>
+
+  <div>
+
+    <label>Audio B:</label>
+
+    <input type="file" id="fileB" accept="audio/*">
+
+  </div>
+
+  <button id="playBtn">Play / Pause</button>
+
+  <label>Crossfade:</label>
+
+  <input type="range" id="crossfade" min="0" max="1" step="0.01" value="0.5">
+
+</div>
+
+<script>
+
+let ctx, sourceA, sourceB, gainA, gainB;
+
+let bufferA, bufferB;
+
+let isPlaying = false;
+
+async function loadAudio(file) {
+
+  const arrayBuffer = await file.arrayBuffer();
+
+  return await ctx.decodeAudioData(arrayBuffer);
+
+}
+
+document.getElementById('playBtn').onclick = async () => {
+
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+  if (!bufferA || !bufferB) {
+
+    const fileA = document.getElementById('fileA').files[0];
+
+    const fileB = document.getElementById('fileB').files[0];
+
+    if (!fileA || !fileB) {
+
+      alert("Please upload both audio files first.");
+
+      return;
+
+    }
+
+    bufferA = await loadAudio(fileA);
+
+    bufferB = await loadAudio(fileB);
+
+  }
+
+  if (!isPlaying) {
+
+    sourceA = ctx.createBufferSource();
+
+    sourceB = ctx.createBufferSource();
+
+    gainA = ctx.createGain();
+
+    gainB = ctx.createGain();
+
+    sourceA.buffer = bufferA;
+
+    sourceB.buffer = bufferB;
+
+    sourceA.loop = true;
+
+    sourceB.loop = true;
+
+    sourceA.connect(gainA).connect(ctx.destination);
+
+    sourceB.connect(gainB).connect(ctx.destination);
+
+    const fade = parseFloat(document.getElementById('crossfade').value);
+
+    gainA.gain.value = 1 - fade;
+
+    gainB.gain.value = fade;
+
+    sourceA.start();
+
+    sourceB.start();
+
+    isPlaying = true;
+
+  } else {
+
+    ctx.suspend();
+
+    isPlaying = false;
+
+  }
+
+};
+
+document.getElementById('crossfade').addEventListener('input', (e) => {
+
+  if (gainA && gainB) {
+
+    const value = parseFloat(e.target.value);
+
+    gainA.gain.value = 1 - value;
+
+    gainB.gain.value = value;
+
+  }
+
+});
+
+</script>
+
+</body>
+
+</html>
+
